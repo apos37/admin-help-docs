@@ -682,15 +682,15 @@ jQuery( document ).ready( function( $ ) {
     } );
 
     // --- FLUSH CACHE ---
-    jQuery( document ).on( 'click', '#helpdocs-flush-cache', function( e ) {
+    $( document ).on( 'click', '#helpdocs-flush-cache', function( e ) {
         e.preventDefault();
 
-        const $button = jQuery( this );
+        const $button = $( this );
         const originalText = $button.text();
 
         $button.text( helpdocs_settings.flushing_text ).addClass( 'updating-message thinking' ).prop( 'disabled', true );
 
-        jQuery.post( ajaxurl, {
+        $.post( ajaxurl, {
             action: 'helpdocs_flush_cache',
             nonce: helpdocs_settings.nonce
         }, function( response ) {

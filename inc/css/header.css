@@ -80,7 +80,14 @@
     margin-bottom: 0 !important;
     height: 30px !important;
     min-height: 30px !important;
-    border-radius: 5px;
+    border: 1px solid #d0d5dd;
+    border-radius: 6px;
+}
+
+#helpdocs-subheader .helpdocs-search-input:focus {
+    border-color: #84caff;
+    box-shadow: 0 0 0 3px rgba( 132, 202, 255, 0.25 );
+    outline: none;
 }
 
 #helpdocs-subheader a.tab-button .dashicons {

@@ -1041,7 +1041,7 @@ class Settings {
 
     /**
      * Render an API Key field with Generate, Copy, and Clear actions
-     * * @param array $field The field definition array
+     * @param array $field The field definition array
      */
     public function render_field_api_key( $field ) {
         $value = $this->get_field_value( $field[ 'name' ] );

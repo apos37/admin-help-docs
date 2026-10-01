@@ -3,7 +3,7 @@
  * Plugin Name:         Admin Help Docs
  * Plugin URI:          https://pluginrx.com/plugin/admin-help-docs/
  * Description:         Site developers and operators can easily create help documentation for the admin area
- * Version:             2.0.3.2
+ * Version:             2.0.3.3
  * Requires at least:   6.0
  * Tested up to:        7.1
  * Requires PHP:        8.0
@@ -41,6 +41,7 @@ final class Bootstrap {
         'post-type-help-doc-imports.php',
         'post-type-help-docs.php',
         'taxonomy-folders.php',
+        'per-page.php',
         'tabs/settings.php',
         'tabs/admin-menu.php',
         'tabs/documentation.php',

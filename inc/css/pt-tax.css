@@ -22,3 +22,89 @@
 #screen-meta-links {
     margin: 0 10px 0 0 !important;
 }
+
+/* Bulk Actions, Filters, and Per Page */
+
+.helpdocs-admin-screen .tablenav .actions select {
+    padding: 8px 30px 8px 10px;
+    font-size: 13px;
+    line-height: 1.4;
+    border: 1px solid #d0d5dd;
+    border-radius: 6px;
+    background-color: #ffffff;
+    background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20width%3D%2220%22%20height%3D%2220%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20d%3D%22M5%206l5%205%205-5%202%201-7%207-7-7%202-1z%22%20fill%3D%22%231e1e1e%22%2F%3E%3C%2Fsvg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px top 55%;
+    background-size: 16px 16px;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 36px;
+    min-height: 36px;
+    box-sizing: border-box;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.helpdocs-admin-screen .tablenav .actions select:focus,
+.helpdocs-admin-screen .tablenav-pages .current-page:focus {
+    border-color: #84caff;
+    box-shadow: 0 0 0 3px rgba( 132, 202, 255, 0.25 );
+    outline: none;
+}
+
+.helpdocs-admin-screen .tablenav .actions {
+    padding: 0 8px 9px 0;
+}
+
+.helpdocs-admin-screen .tablenav .actions .button {
+    height: 36px !important;
+    min-height: 36px !important;
+    box-sizing: border-box;
+    border-radius: 6px !important;
+}
+
+/* Pagination */
+
+.helpdocs-admin-screen .tablenav-pages .displaying-num {
+    margin-right: 10px;
+}
+
+.helpdocs-admin-screen .tablenav-pages .pagination-links {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.helpdocs-admin-screen .tablenav-pages .paging-input {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0 2px;
+}
+
+.helpdocs-admin-screen .tablenav-pages .button,
+.helpdocs-admin-screen .tablenav-pages .tablenav-pages-navspan {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 8px;
+    margin: 0;
+    box-sizing: border-box;
+    border-radius: 6px;
+}
+
+.helpdocs-admin-screen .tablenav-pages .current-page {
+    height: 36px;
+    min-height: 36px;
+    margin: 0;
+    padding: 0 8px;
+    font-size: 13px;
+    line-height: 1.4;
+    border: 1px solid #d0d5dd;
+    border-radius: 6px;
+    background: #ffffff;
+    box-sizing: border-box;
+    text-align: center;
+}

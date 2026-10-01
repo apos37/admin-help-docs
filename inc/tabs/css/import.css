@@ -220,3 +220,96 @@ input:checked + .helpdocs-slider:before {
 .helpdocs-clone-individual.button.updating-message:before {
     margin: 5px 2px 0 -2px !important;
 }
+
+/* Fields */
+
+#helpdocs_title_container input,
+#helpdocs_website_url_container input {
+    padding: 8px 10px;
+    height: 36px;
+    min-height: 36px;
+    font-size: 13px;
+    line-height: 1.4;
+    border: 1px solid #d0d5dd;
+    border-radius: 6px;
+    background: #ffffff;
+    box-shadow: none;
+    box-sizing: border-box;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+#helpdocs_title_container input:focus,
+#helpdocs_website_url_container input:focus {
+    border-color: #84caff;
+    box-shadow: 0 0 0 3px rgba( 132, 202, 255, 0.25 );
+    outline: none;
+}
+
+#helpdocs_url_field {
+    align-items: stretch;
+}
+
+/* Secondary Buttons */
+
+#helpdocs_import_form .helpdocs-select-all-toggle.button,
+#helpdocs_imports_table .helpdocs-clone-individual.button {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    min-height: 30px;
+    padding: 0 12px;
+    font-size: 0.80rem;
+    font-weight: 500;
+    line-height: 1;
+    color: #1d2327;
+    background: #f6f7f7;
+    border: 1px solid #d0d5dd;
+    border-radius: 6px;
+    box-shadow: none;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+#helpdocs_import_form .helpdocs-select-all-toggle.button:hover,
+#helpdocs_import_form .helpdocs-select-all-toggle.button:focus,
+#helpdocs_imports_table .helpdocs-clone-individual.button:hover,
+#helpdocs_imports_table .helpdocs-clone-individual.button:focus {
+    color: #1d2327;
+    background: #e1e4e6;
+    border-color: #d0d5dd;
+}
+
+#helpdocs_import_form .helpdocs-select-all-toggle.button:focus,
+#helpdocs_imports_table .helpdocs-clone-individual.button:focus {
+    box-shadow: 0 0 0 3px rgba( 132, 202, 255, 0.25 );
+    outline: none;
+}
+
+#helpdocs_import_form .helpdocs-select-all-toggle.button:disabled,
+#helpdocs_imports_table .helpdocs-clone-individual.button.button-disabled,
+#helpdocs_imports_table .helpdocs-clone-individual.button:disabled {
+    color: #a7aaad;
+    background: #f6f7f7;
+    border-color: #dcdcde;
+    cursor: not-allowed;
+}
+
+#helpdocs_url_field .helpdocs-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#helpdocs_url_field .helpdocs-button.button-secondary {
+    color: #1d2327;
+    background: #f6f7f7;
+    border: 1px solid #d0d5dd;
+    box-shadow: none;
+}
+
+#helpdocs_url_field .helpdocs-button.button-secondary:hover,
+#helpdocs_url_field .helpdocs-button.button-secondary:focus {
+    background: #e1e4e6;
+    border-color: #d0d5dd;
+    color: #1d2327;
+}

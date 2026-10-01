@@ -4,7 +4,7 @@ Tags: help, documentation, instructions, how-to, admin
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 2.0.3.2
+Stable tag: 2.0.3.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.txt
 
@@ -74,6 +74,10 @@ https://youtu.be/8_JHpyOSunU
 8. Flexible branding options
 
 == Changelog ==
+= 2.0.3.3 =
+* Update: Added an items per page dropdown to the Manage, Imports, and Folders list screens, since Screen Options is hidden on these pages
+* Tweak: Restyled fields, dropdowns, buttons, and pagination on the Manage, Imports, Folders, and Edit Import screens to match the rest of the plugin
+
 = 2.0.3.2 =
 * Fix: Migrated documents were not migrating properly for some users
 
