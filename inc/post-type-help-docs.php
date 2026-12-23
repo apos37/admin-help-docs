@@ -248,6 +248,11 @@ class HelpDocs {
         // Rename excerpt meta box
         add_filter( 'gettext', [ $this, 'excerpt_meta_box' ], 10, 2 );
 
+        // Clear a user's cached access when their role changes
+        foreach ( [ 'set_user_role', 'add_user_role', 'remove_user_role' ] as $role_hook ) {
+            add_action( $role_hook, [ Helpers::class, 'flush_user_cache' ] );
+        }
+
         // Save the post data
         add_action( 'save_post', [ $this, 'save_post' ] );
         add_action( 'before_delete_post', [ $this, 'delete_post' ] );
@@ -858,11 +863,12 @@ class HelpDocs {
      * Each location's site_location must be the base64-encoded key of a location returned by
      * site_locations(); unknown locations are dropped, and only the fields that location allows are kept.
      *
-     * @param array $locations_input Raw (unslashed) locations
+     * @param array      $locations_input    Raw (unslashed) locations
+     * @param array|null $all_site_locations Locations to validate against; defaults to site_locations()
      * @return array Clean locations, ready to save
      */
-    public static function sanitize_locations( array $locations_input ) : array {
-        $all_site_locations = self::site_locations();
+    public static function sanitize_locations( array $locations_input, ?array $all_site_locations = null ) : array {
+        $all_site_locations = $all_site_locations ?? self::site_locations();
         $locations          = [];
 
         if ( is_array( $locations_input ) ) {

@@ -477,11 +477,7 @@ class ImportEditor {
             return [ 'docs' => [] ];
         }
 
-        if ( empty( $api_key ) ) {
-            $import_id = isset( $_GET[ 'id' ] ) ? absint( $_GET[ 'id' ] ) : 0; // phpcs:ignore
-            $api_key   = isset( $_POST[ 'helpdocs_api_key' ] ) ? sanitize_text_field( wp_unslash( $_POST[ 'helpdocs_api_key' ] ) ) : (string) get_post_meta( $import_id, 'helpdocs_api_key', true ); // phpcs:ignore
-        }
-
+        $api_key   = (string) $api_key;
         $cache_key = 'helpdocs_remote_' . md5( $website_url . $api_key );
 
         if ( isset( self::$request_cache[ $cache_key ] ) ) {

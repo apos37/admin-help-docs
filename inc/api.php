@@ -122,7 +122,7 @@ class API {
 
         $incoming_key = $request->get_header( 'X-HelpDocs-API-Key' );
 
-        if ( ! $incoming_key || $incoming_key !== $stored_key ) {
+        if ( ! $incoming_key || ! hash_equals( (string) $stored_key, (string) $incoming_key ) ) {
             return new \WP_Error( 
                 'rest_forbidden', 
                 esc_html__( 'A valid API Key is required to access this endpoint.', 'admin-help-docs' ), 

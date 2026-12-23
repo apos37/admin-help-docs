@@ -379,7 +379,7 @@ class Imports {
         }
 
         $post_id = isset( $_POST[ 'id' ] ) ? absint( $_POST[ 'id' ] ) : 0;
-        if ( ! $post_id ) {
+        if ( ! $post_id || get_post_type( $post_id ) !== self::$post_type ) {
             wp_send_json_error( __( 'Invalid ID', 'admin-help-docs' ) );
         }
 

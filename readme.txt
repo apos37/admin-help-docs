@@ -82,7 +82,14 @@ https://youtu.be/8_JHpyOSunU
 
 == Changelog ==
 = 2.1.0 =
+* Security: Fixed several access control issues. Updating is strongly recommended (props @georgestephanis)
 * Fix: Published help docs could be read by logged out visitors through the WordPress REST API and REST search
+* Change: `[helpdocs_site_info]` only shows its documented fields, not any site option
+* Change: `[helpdocs_current_user]` only shows standard profile fields; add custom user meta with the `helpdocs_current_user_fields` filter
+* Change: `[helpdocs_users]` now also requires permission to list users, and `[helpdocs_posts]` only lists posts the viewer can read (200 max)
+* Change: Scripts are no longer allowed in rendered docs; add them back with the `helpdocs_allowed_html` filter if needed
+* Change: The Migrate tool only copies posts you can edit, and saves drafts if you cannot publish
+* Fix: Imported docs ignored their own view roles
 * Update: Added WordPress Abilities API support so AI tools can list, read, create, and update help docs on WordPress 6.9+ (props @georgestephanis)
 * Update: Added "Enable AI Abilities" setting (off by default) and `helpdocs_register_abilities` filter
 * Tweak: Admin menu locations are now remembered for REST requests after the cache is cleared

@@ -85,7 +85,7 @@ class Helpers {
         $cache_key = '';
 
         if ( ! $test_mode ) {
-            $cache_key = 'helpdocs_perm_edit_' . absint( $user_id );
+            $cache_key = self::edit_permission_cache_key( $user_id );
             $cached    = get_transient( $cache_key );
             if ( false !== $cached ) {
                 return (bool) $cached;
@@ -1188,7 +1188,7 @@ class Helpers {
                 $local_order  = ( $custom && isset( $custom[ 'order' ] ) ) ? absint( $custom[ 'order' ] ) : null;
                 $local_folder = ( $custom && isset( $custom[ 'folder' ] ) ) ? absint( $custom[ 'folder' ] ) : 0;
 
-                $view_roles = get_post_meta( $doc->ID, 'view_roles', true ) ?: [];
+                $view_roles = array_values( (array) ( $doc->view_roles ?? [] ) );
                 
                 // 1. Initial Selection Filter
                 if ( ! $import_all && ! in_array( $doc->ID, (array) $selected_docs ) ) {
@@ -1423,14 +1423,6 @@ class Helpers {
      */
     public static function allow_addt_tags( $tags ) {
         $tags = array_merge( $tags, [
-            'script' => [
-                'type'                      => true,
-                'src'                       => true,
-                'async'                     => true,
-                'defer'                     => true,
-                'crossorigin'               => true,
-                'integrity'                 => true,
-            ],
             'video' => [
                 'src'                       => true,
                 'controls'                  => true,
@@ -1488,10 +1480,35 @@ class Helpers {
 
 
     /**
+     * Transient key for a user's cached edit access. The version makes a flush work with a persistent object cache too.
+     *
+     * @param int $user_id
+     * @return string
+     */
+    private static function edit_permission_cache_key( $user_id ) : string {
+        return 'helpdocs_perm_edit_' . absint( $user_id ) . '_' . md5( (string) get_option( 'helpdocs_perm_version', '' ) );
+    } // End edit_permission_cache_key()
+
+
+    /**
+     * Forget a user's cached access and locations when their role changes
+     *
+     * @param int $user_id
+     */
+    public static function flush_user_cache( $user_id ) : void {
+        delete_transient( self::edit_permission_cache_key( $user_id ) );
+        delete_transient( 'helpdocs_loc_' . absint( $user_id ) );
+        delete_transient( 'helpdocs_menu_' . absint( $user_id ) );
+    } // End flush_user_cache()
+
+
+    /**
      * Flush all help document permissions transients
      */
     public static function flush_permissions_cache() : void {
         global $wpdb;
+
+        update_option( 'helpdocs_perm_version', microtime() );
 
         // Delete the transients and their timeout entries from the options table
         $wpdb->query( // phpcs:ignore

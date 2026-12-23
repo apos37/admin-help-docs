@@ -281,6 +281,17 @@ class Migrate {
 
 
     /**
+     * Whether the current user may copy a post into help docs, which other people can then read
+     *
+     * @param \WP_Post $post
+     * @return bool
+     */
+    private static function can_migrate( \WP_Post $post ) : bool {
+        return current_user_can( 'edit_post', $post->ID ) && ( '' === $post->post_password || current_user_can( 'edit_others_posts' ) );
+    } // End can_migrate()
+
+
+    /**
      * AJAX: list posts of the chosen source post type
      *
      * @return void
@@ -288,7 +299,7 @@ class Migrate {
     public function ajax_list_posts() {
         check_ajax_referer( 'helpdocs_migrate_nonce', 'nonce' );
 
-        if ( ! current_user_can( 'edit_posts' ) ) {
+        if ( ! Helpers::user_can_edit() || ! current_user_can( 'edit_posts' ) ) {
             wp_send_json_error( [ 'message' => __( 'Insufficient permissions.', 'admin-help-docs' ) ] );
         }
 
@@ -310,6 +321,10 @@ class Migrate {
 
         $rows = [];
         foreach ( $source_posts as $source_post ) {
+            if ( ! self::can_migrate( $source_post ) ) {
+                continue;
+            }
+
             $rows[] = [
                 'id'       => $source_post->ID,
                 'title'    => get_the_title( $source_post ),
@@ -329,7 +344,7 @@ class Migrate {
     public function ajax_import_posts() {
         check_ajax_referer( 'helpdocs_migrate_nonce', 'nonce' );
 
-        if ( ! current_user_can( 'edit_posts' ) ) {
+        if ( ! Helpers::user_can_edit() || ! current_user_can( 'edit_posts' ) ) {
             wp_send_json_error( [ 'message' => __( 'Insufficient permissions.', 'admin-help-docs' ) ] );
         }
 
@@ -361,7 +376,7 @@ class Migrate {
 
             $source_post = get_post( $source_id );
 
-            if ( ! $source_post || $source_post_type !== $source_post->post_type ) {
+            if ( ! $source_post || $source_post_type !== $source_post->post_type || ! self::can_migrate( $source_post ) ) {
                 $skipped++;
                 continue;
             }
@@ -385,7 +400,7 @@ class Migrate {
                 'post_title'   => $source_post->post_title,
                 'post_content' => $clean_content,
                 'post_excerpt' => $source_post->post_excerpt,
-                'post_status'  => 'publish',
+                'post_status'  => current_user_can( 'publish_posts' ) ? 'publish' : 'draft',
             ], true );
 
             if ( is_wp_error( $new_id ) ) {

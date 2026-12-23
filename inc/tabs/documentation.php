@@ -643,6 +643,10 @@ class Documentation {
             // Local Docs
             } else {
                 $item_id   = absint( $raw_id );
+                if ( get_post_type( $item_id ) !== HelpDocs::$post_type || ! current_user_can( 'edit_post', $item_id ) ) {
+                    continue;
+                }
+
                 $locations = get_post_meta( $item_id, 'helpdocs_locations', true );
 
                 // Backward Compatibility: If locations is empty, migrate legacy meta

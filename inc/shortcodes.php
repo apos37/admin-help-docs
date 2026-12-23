@@ -99,6 +99,21 @@ class Shortcodes {
 
 
     /**
+     * Whether the person viewing may see a post listed by a shortcode. The attributes come from whoever wrote the content, so they can't be trusted.
+     *
+     * @param  \WP_Post $post
+     * @return bool
+     */
+    private function viewer_can_see_post( \WP_Post $post ) : bool {
+        if ( $post->post_type === HelpDocs::$post_type ) {
+            return current_user_can( 'edit_post', $post->ID ) || ( 'publish' === $post->post_status && Helpers::user_can_view( $post->ID ) );
+        }
+
+        return is_post_publicly_viewable( $post ) || current_user_can( 'read_post', $post->ID );
+    } // End viewer_can_see_post()
+
+
+    /**
      * Shortcode: List stale posts or pages that haven't been updated in over X time.
      *
      * Usage:
@@ -160,6 +175,10 @@ class Shortcodes {
         while ( $query->have_posts() ) {
             $query->the_post();
 
+            if ( ! $this->viewer_can_see_post( get_post() ) ) {
+                continue;
+            }
+
             $last_modified = get_the_modified_date( 'Y-m-d' );
 
             $rows .= sprintf(
@@ -177,6 +196,12 @@ class Shortcodes {
             );
         }
         wp_reset_postdata();
+
+        if ( '' === $rows ) {
+            return '<p class="helpdocs-table-none">'
+                . esc_html__( 'No content due for review was found.', 'admin-help-docs' )
+                . '</p>';
+        }
 
         return sprintf(
             '<table class="helpdocs-table">
@@ -206,7 +231,7 @@ class Shortcodes {
      *   [helpdocs_current_user]                        — Display name
      *   [helpdocs_current_user field="first_name"]     — First name
      *   [helpdocs_current_user field="user_email"]     — Email address
-     *   [helpdocs_current_user field="my_custom_meta"] — Any custom user meta key
+     *   [helpdocs_current_user field="my_custom_meta"] — Custom user meta, once allowed with the helpdocs_current_user_fields filter
      *
      * @param  array  $atts     Shortcode attributes.
      * @return string           The user field value, or empty string if not found.
@@ -222,16 +247,14 @@ class Shortcodes {
             return '';
         }
 
-        $field = sanitize_key( $atts[ 'field' ] );
-        $value = '';
-        if ( isset( $user->$field ) ) {
-            $value = $user->$field;
-        } else {
-            $meta = get_user_meta( $user->ID, $field, true );
-            if ( $meta ) {
-                $value = $meta;
-            }
+        $allowed = apply_filters( 'helpdocs_current_user_fields', [ 'ID', 'display_name', 'user_login', 'user_nicename', 'user_email', 'user_url', 'user_registered', 'first_name', 'last_name', 'nickname', 'description' ] );
+        $field   = sanitize_key( $atts[ 'field' ] );
+        $field   = ( 'id' === $field ) ? 'ID' : $field;
+        if ( ! in_array( $field, $allowed, true ) ) {
+            return '';
         }
+
+        $value = (string) $user->get( $field );
         if ( $value === '' ) {
             return '';
         }
@@ -298,7 +321,7 @@ class Shortcodes {
         } elseif ( isset( $map[ $field ] ) ) {
             $value = get_option( $map[ $field ], '' );
         } else {
-            $value = get_option( $field, '' );
+            return '';
         }
         if ( $value === '' ) {
             return '';
@@ -337,6 +360,7 @@ class Shortcodes {
         $orderby       = isset( $atts[ 'orderby' ] )      ? $atts[ 'orderby' ]               : 'date';
         $limit         = isset( $atts[ 'limit' ] )        ? (int) $atts[ 'limit' ]           : 50;
         $date_format   = isset( $atts[ 'date_format' ] )  ? $atts[ 'date_format' ]           : 'Y-m-d';
+        $limit         = ( $limit < 1 || $limit > 200 ) ? 200 : $limit;
         $show_type     = count( $post_types ) > 1;
         $show_status   = count( $post_statuses ) > 1;
         $query_args = [
@@ -442,6 +466,10 @@ class Shortcodes {
         $rows = '';
         while ( $query->have_posts() ) {
             $query->the_post();
+
+            if ( ! $this->viewer_can_see_post( get_post() ) ) {
+                continue;
+            }
             $type_cell   = $show_type   ? '<td class="helpdocs-posts-type">' . esc_html( get_post_type_object( get_post_type() )->labels->singular_name ) . '</td>' : '';
             $status_label = get_post_status_object( get_post_status() );
             $status_cell  = $show_status ? '<td class="helpdocs-posts-status">' . esc_html( $status_label ? $status_label->label : get_post_status() ) . '</td>' : '';
@@ -460,6 +488,12 @@ class Shortcodes {
             );
         }
         wp_reset_postdata();
+
+        if ( '' === $rows ) {
+            return '<p class="helpdocs-table-none">'
+                . esc_html__( 'No posts found.', 'admin-help-docs' )
+                . '</p>';
+        }
         $type_header   = $show_type   ? '<th class="helpdocs-posts-type">'   . esc_html__( 'Type', 'admin-help-docs' )   . '</th>' : '';
         $status_header = $show_status ? '<th class="helpdocs-posts-status">' . esc_html__( 'Status', 'admin-help-docs' ) . '</th>' : '';
         return sprintf(
@@ -502,7 +536,7 @@ class Shortcodes {
         };
         $can_view = isset( $atts[ 'can_view' ] ) ? $split( $atts[ 'can_view' ] ) : [ 'administrator' ];
         $current_user = wp_get_current_user();
-        if ( ! $current_user->exists() ) {
+        if ( ! $current_user->exists() || ! current_user_can( 'list_users' ) ) {
             return '';
         }
         $user_roles  = (array) $current_user->roles;
