@@ -222,21 +222,7 @@ class API {
             'taxonomies'    => []
         ];
 
-        $locations = get_post_meta( $doc->ID, 'helpdocs_locations', true );
-
-        // Normalize if doc hasn't been saved with the new repeater yet
-        if ( ! is_array( $locations ) || empty( $locations ) ) {
-            $locations = [[
-                'site_location' => get_post_meta( $doc->ID, 'helpdocs_site_location', true ) ?: '',
-                'page_location' => get_post_meta( $doc->ID, 'helpdocs_page_location', true ) ?: '',
-                'custom'        => get_post_meta( $doc->ID, 'helpdocs_custom', true ) ?: '',
-                'addt_params'   => (bool) get_post_meta( $doc->ID, 'helpdocs_addt_params', true ),
-                'post_types'    => Helpers::normalize_meta_array( get_post_meta( $doc->ID, 'helpdocs_post_types', true ) ),
-                'order'         => intval( get_post_meta( $doc->ID, 'helpdocs_order', true ) ),
-                'toc'           => filter_var( get_post_meta( $doc->ID, 'helpdocs_toc', true ), FILTER_VALIDATE_BOOLEAN ),
-                'css_selector'  => get_post_meta( $doc->ID, 'helpdocs_css_selector', true ) ?: '',
-            ]];
-        }
+        $locations = HelpDocs::get_locations( $doc->ID );
 
         /**
          * VERSION BRANCHING

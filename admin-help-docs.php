@@ -52,6 +52,7 @@ final class Bootstrap {
         'menu.php',
         'shortcodes.php',
         'api.php',
+        'abilities.php',
         'deprecated.php',
         'cleanup.php',
     ];
