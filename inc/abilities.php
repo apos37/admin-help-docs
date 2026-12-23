@@ -64,18 +64,26 @@ class Abilities {
             return;
         }
 
+        add_action( 'wp_abilities_api_categories_init', [ $this, 'register_category' ] );
+        add_action( 'wp_abilities_api_init', [ $this, 'register_abilities' ] );
+    } // End __construct()
+
+
+    /**
+     * Whether the abilities should be registered
+     *
+     * Checked when the Abilities API hooks fire (not when the plugin loads) so themes can use the filter too.
+     *
+     * @return bool
+     */
+    private function enabled() : bool {
         /**
          * Filter whether to register the plugin's abilities with the Abilities API
          *
          * @param bool $enabled
          */
-        if ( ! apply_filters( 'helpdocs_register_abilities', true ) ) {
-            return;
-        }
-
-        add_action( 'wp_abilities_api_categories_init', [ $this, 'register_category' ] );
-        add_action( 'wp_abilities_api_init', [ $this, 'register_abilities' ] );
-    } // End __construct()
+        return (bool) apply_filters( 'helpdocs_register_abilities', true );
+    } // End enabled()
 
 
     /**
@@ -84,6 +92,10 @@ class Abilities {
      * @return void
      */
     public function register_category() {
+        if ( ! $this->enabled() ) {
+            return;
+        }
+
         wp_register_ability_category( self::CATEGORY, [
             'label'       => __( 'Admin Help Docs', 'admin-help-docs' ),
             'description' => __( 'Read and write help documentation shown in the admin area.', 'admin-help-docs' ),
@@ -97,6 +109,10 @@ class Abilities {
      * @return void
      */
     public function register_abilities() {
+        if ( ! $this->enabled() ) {
+            return;
+        }
+
         $read_annotations = [
             'readonly'    => true,
             'destructive' => false,
@@ -215,9 +231,10 @@ class Abilities {
             'output_schema'       => $this->doc_schema( true ),
             'execute_callback'    => [ $this, 'update_doc' ],
             'permission_callback' => [ $this, 'can_edit_doc' ],
+            // Not marked destructive: core requires DELETE for abilities that are both destructive and idempotent
             'meta'                => $this->meta( [
                 'readonly'    => false,
-                'destructive' => true,
+                'destructive' => false,
                 'idempotent'  => true,
             ] ),
         ] );
@@ -249,7 +266,7 @@ class Abilities {
      */
     private function write_properties() : array {
         return [
-            'title'      => [ 'type' => 'string', 'description' => 'The doc title.' ],
+            'title'      => [ 'type' => 'string', 'minLength' => 1, 'description' => 'The doc title.' ],
             'content'    => [ 'type' => 'string', 'description' => 'The doc content, as HTML.' ],
             'excerpt'    => [ 'type' => 'string', 'description' => 'A short description of the doc.' ],
             'status'     => [ 'type' => 'string', 'enum' => self::STATUSES, 'description' => 'Defaults to draft for new docs.' ],
@@ -287,6 +304,7 @@ class Abilities {
             'type'                 => 'object',
             'properties'           => [
                 'site_location' => [ 'type' => 'string', 'description' => 'A site location key from admin-help-docs/list-locations, such as "main", "post.php" or "custom".' ],
+                'site_location_label' => [ 'type' => 'string', 'description' => 'Returned by the read abilities; ignored when saving.' ],
                 'page_location' => [ 'type' => 'string', 'enum' => array_keys( HelpDocs::page_locations() ), 'description' => 'Where on the page the doc is shown.' ],
                 'custom'        => [ 'type' => 'string', 'description' => 'For the "custom" site location: the full URL of the admin page.' ],
                 'addt_params'   => [ 'type' => 'boolean', 'description' => 'For the "custom" site location: also match the URL when it has additional query parameters.' ],
@@ -349,18 +367,25 @@ class Abilities {
      * @return bool
      */
     public function can_edit_doc( $input = [] ) : bool {
+        if ( ! $this->can_edit() ) {
+            return false;
+        }
+
+        // A missing doc is reported by update_doc() as not found
         $doc = $this->get_post( $input[ 'id' ] ?? 0 );
-        return $doc && $this->can_edit() && current_user_can( 'edit_post', $doc->ID );
+        return ! $doc || current_user_can( 'edit_post', $doc->ID );
     } // End can_edit_doc()
 
 
     /**
-     * Permission: the current user can view help docs
+     * Permission: the current user can list help docs
+     *
+     * Any logged-in user can ask; list_docs() only returns the docs they are allowed to view.
      *
      * @return bool
      */
     public function can_read() : bool {
-        return $this->can_edit() || Helpers::user_can_view();
+        return is_user_logged_in();
     } // End can_read()
 
 
@@ -371,8 +396,13 @@ class Abilities {
      * @return bool
      */
     public function can_read_doc( $input = [] ) : bool {
+        if ( ! $this->can_read() ) {
+            return false;
+        }
+
+        // A missing doc is reported by get_doc() as not found
         $doc = $this->get_post( $input[ 'id' ] ?? 0 );
-        return $doc && $this->user_can_read_doc( $doc );
+        return ! $doc || $this->user_can_read_doc( $doc );
     } // End can_read_doc()
 
 
@@ -546,7 +576,7 @@ class Abilities {
             return $this->not_found();
         }
 
-        $prepared = $this->prepare_write( $input );
+        $prepared = $this->prepare_write( $input, $doc->ID );
         if ( is_wp_error( $prepared ) ) {
             return $prepared;
         }
@@ -568,9 +598,10 @@ class Abilities {
      * Validate write input and split it into post fields, meta and folders
      *
      * @param array $input
+     * @param int   $post_id The doc being updated, if any
      * @return array|\WP_Error
      */
-    private function prepare_write( array $input ) {
+    private function prepare_write( array $input, int $post_id = 0 ) {
         $prepared = [
             'post'    => [],
             'meta'    => [],
@@ -600,7 +631,7 @@ class Abilities {
         }
 
         if ( isset( $input[ 'locations' ] ) ) {
-            $locations = $this->prepare_locations( (array) $input[ 'locations' ] );
+            $locations = $this->prepare_locations( (array) $input[ 'locations' ], $post_id );
             if ( is_wp_error( $locations ) ) {
                 return $locations;
             }
@@ -644,15 +675,27 @@ class Abilities {
      * Turn locations given with plain site location keys into saved locations
      *
      * @param array $locations
+     * @param int   $post_id The doc being updated, if any
      * @return array|\WP_Error
      */
-    private function prepare_locations( array $locations ) {
-        $site_locations = HelpDocs::site_locations();
+    private function prepare_locations( array $locations, int $post_id = 0 ) {
+        $site_locations = $this->site_locations_for( $post_id );
         $raw            = [];
 
         foreach ( $locations as $location ) {
             $location = (array) $location;
             $key      = (string) ( $location[ 'site_location' ] ?? '' );
+            unset( $location[ 'site_location_label' ] );
+
+            // Cast booleans and numbers here: input given as query string values may still be strings
+            foreach ( [ 'toc', 'addt_params' ] as $field ) {
+                if ( isset( $location[ $field ] ) ) {
+                    $location[ $field ] = rest_sanitize_boolean( $location[ $field ] );
+                }
+            }
+            if ( isset( $location[ 'order' ] ) ) {
+                $location[ 'order' ] = intval( $location[ 'order' ] );
+            }
 
             if ( ! isset( $site_locations[ $key ] ) ) {
                 return new \WP_Error(
@@ -685,8 +728,38 @@ class Abilities {
             $raw[] = $location;
         }
 
-        return HelpDocs::sanitize_locations( $raw );
+        return HelpDocs::sanitize_locations( $raw, $site_locations );
     } // End prepare_locations()
+
+
+    /**
+     * Site locations that can be saved on a doc
+     *
+     * Outside wp-admin the admin menu isn't built, so admin menu locations are often missing from
+     * HelpDocs::site_locations(). Locations already saved on the doc are kept valid so it can be updated.
+     *
+     * @param int $post_id
+     * @return array
+     */
+    private function site_locations_for( int $post_id ) : array {
+        $site_locations = HelpDocs::site_locations();
+        if ( ! $post_id ) {
+            return $site_locations;
+        }
+
+        foreach ( HelpDocs::get_locations( $post_id ) as $location ) {
+            $key = base64_decode( $location[ 'site_location' ] ?? '' );
+            if ( '' !== $key && ! isset( $site_locations[ $key ] ) ) {
+                $site_locations[ $key ] = [
+                    'label'  => $key,
+                    // The fields HelpDocs::site_locations() gives admin menu locations
+                    'fields' => [ 'page_location', 'page_location:element:css_selector' ],
+                ];
+            }
+        }
+
+        return $site_locations;
+    } // End site_locations_for()
 
 
     /**
@@ -706,7 +779,7 @@ class Abilities {
         }
 
         if ( null !== $prepared[ 'folders' ] ) {
-            wp_set_object_terms( $post_id, $prepared[ 'folders' ], Folders::$taxonomy );
+            wp_set_object_terms( $post_id, wp_slash( $prepared[ 'folders' ] ), Folders::$taxonomy );
         }
 
         Helpers::flush_location_cache();
@@ -731,6 +804,10 @@ class Abilities {
             $key = base64_decode( $location[ 'site_location' ] );
 
             $location[ 'site_location' ] = $key;
+
+            // Leave out empty fields (legacy docs have every field), so the location can be sent back as input
+            $location = array_filter( $location, fn( $value ) => '' !== $value && [] !== $value && null !== $value );
+
             if ( isset( $site_locations[ $key ][ 'label' ] ) ) {
                 $location[ 'site_location_label' ] = wp_strip_all_tags( $site_locations[ $key ][ 'label' ] );
             }
@@ -739,19 +816,26 @@ class Abilities {
 
         $folders = get_the_terms( $doc->ID, Folders::$taxonomy );
 
+        // Drafts have no GMT modified date until they are published
+        $modified_gmt = ( '0000-00-00 00:00:00' === $doc->post_modified_gmt ) ? get_gmt_from_date( $doc->post_modified ) : $doc->post_modified_gmt;
+
         $result = [
             'id'        => $doc->ID,
             'title'     => $doc->post_title,
             'excerpt'   => $doc->post_excerpt,
             'status'    => $doc->post_status,
-            'modified'  => mysql_to_rfc3339( $doc->post_modified_gmt ),
+            'modified'  => mysql_to_rfc3339( $modified_gmt ),
             'locations' => $locations,
             'folders'   => ( is_array( $folders ) ) ? array_values( wp_list_pluck( $folders, 'name' ) ) : [],
             'edit_url'  => get_edit_post_link( $doc->ID, 'raw' ),
         ];
 
         if ( $full ) {
-            $result[ 'content' ]    = $doc->post_content;
+            $result[ 'content' ] = $doc->post_content;
+        }
+
+        // Access settings are only shown to people who can change them
+        if ( $full && $this->can_edit() ) {
             $result[ 'view_roles' ] = array_values( array_filter( (array) get_post_meta( $doc->ID, 'helpdocs_view_roles', true ) ) );
             $result[ 'api' ]        = get_post_meta( $doc->ID, 'helpdocs_api', true ) ?: 'default';
         }

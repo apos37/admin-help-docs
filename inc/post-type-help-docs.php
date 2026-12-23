@@ -847,11 +847,12 @@ class HelpDocs {
      * Each location's site_location must be the base64-encoded key of a location returned by
      * site_locations(); unknown locations are dropped, and only the fields that location allows are kept.
      *
-     * @param array $locations_input Raw (unslashed) locations
+     * @param array      $locations_input    Raw (unslashed) locations
+     * @param array|null $all_site_locations Locations to validate against; defaults to site_locations()
      * @return array Clean locations, ready to save
      */
-    public static function sanitize_locations( array $locations_input ) : array {
-        $all_site_locations = self::site_locations();
+    public static function sanitize_locations( array $locations_input, ?array $all_site_locations = null ) : array {
+        $all_site_locations = $all_site_locations ?? self::site_locations();
         $locations          = [];
 
         if ( is_array( $locations_input ) ) {
