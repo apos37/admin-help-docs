@@ -821,8 +821,37 @@ class HelpDocs {
             return;
         }
 
+        $locations_input = isset( $_POST[ 'helpdocs_locations' ] ) ? wp_unslash( $_POST[ 'helpdocs_locations' ] ) : []; // phpcs:ignore
+        $locations       = self::sanitize_locations( is_array( $locations_input ) ? $locations_input : [] );
+
+        update_post_meta( $post_id, 'helpdocs_locations', $locations );
+
+        // Global fields
+        $view_roles = isset( $_POST[ 'helpdocs_view_roles' ] ) ? array_map( 'sanitize_key', wp_unslash( $_POST[ 'helpdocs_view_roles' ] ) ) : []; // phpcs:ignore
+        update_post_meta( $post_id, 'helpdocs_view_roles', $view_roles );
+
+        $api = isset( $_POST[ 'helpdocs_api' ] ) ? sanitize_text_field( wp_unslash( $_POST[ 'helpdocs_api' ] ) ) : 'default'; // phpcs:ignore
+        update_post_meta( $post_id, 'helpdocs_api', $api );
+
+        // Cleanup legacy meta fields: these are now handled within the 'helpdocs_locations' repeater array.
+        self::delete_legacy_location_meta( $post_id );
+
+        // Flush the cache so changes show immediately
+        Helpers::flush_location_cache();
+    } // End save_post()
+
+
+    /**
+     * Sanitize and validate an array of locations before saving it to the helpdocs_locations meta
+     *
+     * Each location's site_location must be the base64-encoded key of a location returned by
+     * site_locations(); unknown locations are dropped, and only the fields that location allows are kept.
+     *
+     * @param array $locations_input Raw (unslashed) locations
+     * @return array Clean locations, ready to save
+     */
+    public static function sanitize_locations( array $locations_input ) : array {
         $all_site_locations = self::site_locations();
-        $locations_input    = isset( $_POST[ 'helpdocs_locations' ] ) ? wp_unslash( $_POST[ 'helpdocs_locations' ] ) : []; // phpcs:ignore
         $locations          = [];
 
         if ( is_array( $locations_input ) ) {
@@ -907,16 +936,17 @@ class HelpDocs {
             }
         }
 
-        update_post_meta( $post_id, 'helpdocs_locations', $locations );
+        return $locations;
+    } // End sanitize_locations()
 
-        // Global fields
-        $view_roles = isset( $_POST[ 'helpdocs_view_roles' ] ) ? array_map( 'sanitize_key', wp_unslash( $_POST[ 'helpdocs_view_roles' ] ) ) : []; // phpcs:ignore
-        update_post_meta( $post_id, 'helpdocs_view_roles', $view_roles );
 
-        $api = isset( $_POST[ 'helpdocs_api' ] ) ? sanitize_text_field( wp_unslash( $_POST[ 'helpdocs_api' ] ) ) : 'default'; // phpcs:ignore
-        update_post_meta( $post_id, 'helpdocs_api', $api );
-
-        // Cleanup legacy meta fields: these are now handled within the 'helpdocs_locations' repeater array.
+    /**
+     * Delete the legacy single-location meta fields, which are now stored in the helpdocs_locations array
+     *
+     * @param int $post_id
+     * @return void
+     */
+    public static function delete_legacy_location_meta( $post_id ) : void {
         $legacy_keys = [
             'site_location',
             'page_location',
@@ -931,10 +961,34 @@ class HelpDocs {
         foreach ( $legacy_keys as $key ) {
             delete_post_meta( $post_id, 'helpdocs_' . $key );
         }
+    } // End delete_legacy_location_meta()
 
-        // Flush the cache so changes show immediately
-        Helpers::flush_location_cache();
-    } // End save_post()
+
+    /**
+     * Get the locations saved for a doc, normalizing docs that still use the legacy single-location meta
+     *
+     * @param int $post_id
+     * @return array
+     */
+    public static function get_locations( $post_id ) : array {
+        $locations = get_post_meta( $post_id, 'helpdocs_locations', true );
+
+        // Normalize if doc hasn't been saved with the new repeater yet
+        if ( ! is_array( $locations ) || empty( $locations ) ) {
+            $locations = [[
+                'site_location' => get_post_meta( $post_id, 'helpdocs_site_location', true ) ?: '',
+                'page_location' => get_post_meta( $post_id, 'helpdocs_page_location', true ) ?: '',
+                'custom'        => get_post_meta( $post_id, 'helpdocs_custom', true ) ?: '',
+                'addt_params'   => (bool) get_post_meta( $post_id, 'helpdocs_addt_params', true ),
+                'post_types'    => Helpers::normalize_meta_array( get_post_meta( $post_id, 'helpdocs_post_types', true ) ),
+                'order'         => intval( get_post_meta( $post_id, 'helpdocs_order', true ) ),
+                'toc'           => filter_var( get_post_meta( $post_id, 'helpdocs_toc', true ), FILTER_VALIDATE_BOOLEAN ),
+                'css_selector'  => get_post_meta( $post_id, 'helpdocs_css_selector', true ) ?: '',
+            ]];
+        }
+
+        return $locations;
+    } // End get_locations()
 
 
     /**
