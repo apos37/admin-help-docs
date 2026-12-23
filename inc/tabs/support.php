@@ -98,6 +98,7 @@ class Support {
                 'name'     => 'attachments',
                 'type'     => 'file',
                 'label'    => __( 'Upload Screenshots or Documents', 'admin-help-docs' ),
+                /* translators: %d: maximum size in megabytes */
                 'desc'     => sprintf( __( 'Attach relevant files (JPG, PNG, PDF). Max %dMB.', 'admin-help-docs' ), self::$max_attachment_mb ),
                 'sanitize' => 'sanitize_files',
             ],

@@ -240,6 +240,7 @@ class Migrate {
                 'migrating'        => __( 'Migrating…', 'admin-help-docs' ),
                 'loading'          => __( 'Loading posts…', 'admin-help-docs' ),
                 'error'            => __( 'Something went wrong loading these posts. Please try again.', 'admin-help-docs' ),
+                /* translators: %migrated%: number migrated, %skipped%: number skipped */
                 'done'             => __( 'Migration completed successfully. Migrated %migrated%, skipped %skipped%.', 'admin-help-docs' ),
                 'go_to_docs'       => __( 'Go to Main Documentation Page!', 'admin-help-docs' ),
                 'select_all'       => __( 'Select All', 'admin-help-docs' ),
@@ -392,6 +393,7 @@ class Migrate {
                 continue;
             }
 
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Preserves the original dates; cache is cleared below
             $wpdb->update(
                 $wpdb->posts,
                 [
@@ -462,6 +464,7 @@ class Migrate {
     public static function get_imported_source_ids( $source_post_type ) : array {
         global $wpdb;
 
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Must be current to prevent duplicate imports
         $ids = $wpdb->get_col( $wpdb->prepare(
             "SELECT pm2.meta_value FROM {$wpdb->postmeta} pm1
              INNER JOIN {$wpdb->postmeta} pm2 ON pm1.post_id = pm2.post_id

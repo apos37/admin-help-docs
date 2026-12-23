@@ -18,7 +18,7 @@ class Cleanup {
         self::delete_all_imports();
         self::delete_all_prefixed_options();
 
-        error_log( 'Admin Help Docs: ' . __( 'Cleanup complete. All plugin data has been removed after uninstallation.', 'admin-help-docs' ) );
+        error_log( 'Admin Help Docs: ' . __( 'Cleanup complete. All plugin data has been removed after uninstallation.', 'admin-help-docs' ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
     } // End run()
 
 

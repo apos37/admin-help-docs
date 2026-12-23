@@ -1,10 +1,10 @@
 === Admin Help Docs ===
-Contributors: apos37
+Contributors: apos37, georgestephanis
 Tags: help, documentation, instructions, how-to, admin
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 2.0.3.3
+Stable tag: 2.1.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.txt
 
@@ -24,6 +24,7 @@ With this plugin, you can:
 * Change the footer text in the admin area.
 * Reorganize your admin menu in an order that makes more sense.
 * Add a simple Support Contact form for your clients to contact you directly.
+* Optionally let AI tools read and write your docs through the WordPress Abilities API (WordPress 6.9+).
 
 Page locations include:
 
@@ -60,6 +61,12 @@ The plugin temporarily remembers failed connection attempts for 15 minutes so a 
 = Can I migrate documentation from another plugin? =
 Yes. Admin Help Docs includes a Migrate tab that can copy content from any post type into your Help Docs — including from other admin documentation plugins like WP Help. Just select the post type you want to migrate from, choose which posts to bring over, and they'll be published to your Main Documentation Page, organized into their own folder named after the source.
 
+= Can AI tools write documentation for me? =
+Yes, on WordPress 6.9 or later. Turn on **Enable AI Abilities** under **Help Docs** > **Settings** > **Access Control**, then install the [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/) plugin and connect your AI client (such as Claude) using a WordPress user with an Application Password. The tool can list locations, list and read docs, and create and update docs according to that user's permissions. New docs are saved as drafts unless you ask it to publish, but updates to published docs go live right away. Content from these tools is filtered, so scripts and iframes are removed.
+
+= Can developers turn the AI abilities on or off in code? =
+Yes, with the `helpdocs_register_abilities` filter, which overrides the setting. Example: `add_filter( 'helpdocs_register_abilities', '__return_false' );`
+
 == Demo ==
 https://youtu.be/8_JHpyOSunU
 
@@ -74,6 +81,14 @@ https://youtu.be/8_JHpyOSunU
 8. Flexible branding options
 
 == Changelog ==
+= 2.1.0 =
+* Fix: Published help docs could be read by logged out visitors through the WordPress REST API and REST search
+* Update: Added WordPress Abilities API support so AI tools can list, read, create, and update help docs on WordPress 6.9+ (props @georgestephanis)
+* Update: Added "Enable AI Abilities" setting (off by default) and `helpdocs_register_abilities` filter
+* Tweak: Admin menu locations are now remembered for REST requests after the cache is cleared
+* Tweak: Resolved Plugin Checker errors and warnings
+* Compatibility: Tested with WordPress 7.2
+
 = 2.0.3.3 =
 * Update: Added an items per page dropdown to the Manage, Imports, and Folders list screens, since Screen Options is hidden on these pages
 * Tweak: Restyled fields, dropdowns, buttons, and pagination on the Manage, Imports, Folders, and Edit Import screens to match the rest of the plugin

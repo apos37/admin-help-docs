@@ -46,6 +46,7 @@ class Contextual {
             $screen->add_help_tab( [
                 'id'      => 'help_tab_' . $doc->ID,
                 'title'   => $doc->post_title,
+                // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
                 'content' => apply_filters( 'the_content', $doc->post_content ),
             ] );
         }

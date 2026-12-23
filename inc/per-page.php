@@ -209,6 +209,7 @@ class PerPage {
             'nonce'   => wp_create_nonce( $this->key ),
             'text'    => [
                 'label'  => __( 'Items per page', 'admin-help-docs' ),
+                /* translators: %d: number of items per page */
                 'option' => __( '%d per page', 'admin-help-docs' ),
             ],
         ] );

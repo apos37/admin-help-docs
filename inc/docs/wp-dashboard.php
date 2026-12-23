@@ -92,6 +92,7 @@ class WPDashboard {
                             $allowed_tags = wp_kses_allowed_html( 'post' );
                             $allowed_tags = Helpers::allow_addt_tags( $allowed_tags );
                             
+                            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
                             echo wp_kses( apply_filters( 'the_content', Helpers::convert_merge_tags( $post_content ) ), $allowed_tags );
                             ?></div>
                         </div>

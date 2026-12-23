@@ -43,6 +43,7 @@ class Side {
 
         echo '<div class="helpdocs-side-wrapper">';
         foreach ( $this->docs as $doc ) {
+            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
             $content = apply_filters( 'the_content', $doc->post_content );
             $html    = Helpers::output_doc( $doc->ID, $doc->post_title, $content, 'side' );
 

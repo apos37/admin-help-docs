@@ -95,7 +95,7 @@ class ImportEditor {
                     return;
                 }
 
-                $icon = apply_filters( 'ddtt_quick_link_icon', '&#9889;' );
+                $icon = apply_filters( 'ddtt_quick_link_icon', '&#9889;' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
                 $nonce = wp_create_nonce( 'ddtt_metadata_lookup' );
                 ?>
                 <div class="ddtt-debug-quick-link">
@@ -136,7 +136,7 @@ class ImportEditor {
             'post_status'    => 'publish',
             'post_type'      => Imports::$post_type,
             'no_found_rows'  => true,
-            'meta_query'     => [
+            'meta_query'     => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
                 [
                     'key'     => 'helpdocs_url',
                     'value'   => '',
@@ -301,7 +301,10 @@ class ImportEditor {
                         </div>
                         <div class="tablenav-pages">
                             <span class="displaying-num">
-                                <?php if ( $total_items ) echo esc_html( sprintf( _n( '%s item', '%s items', $total_items, 'admin-help-docs' ), number_format_i18n( $total_items ) ) ); ?>
+                                <?php if ( $total_items ) {
+                                    /* translators: %s: number of items */
+                                    echo esc_html( sprintf( _n( '%s item', '%s items', $total_items, 'admin-help-docs' ), number_format_i18n( $total_items ) ) );
+                                } ?>
                             </span>
                         </div>
                         <br class="clear">
@@ -322,7 +325,10 @@ class ImportEditor {
                     <div id="helpdocs_tablenav_bottom" class="tablenav bottom">
                         <div class="tablenav-pages">
                             <span class="displaying-num">
-                                <?php if ( $total_items ) echo esc_html( sprintf( _n( '%s item', '%s items', $total_items, 'admin-help-docs' ), number_format_i18n( $total_items ) ) ); ?>
+                                <?php if ( $total_items ) {
+                                    /* translators: %s: number of items */
+                                    echo esc_html( sprintf( _n( '%s item', '%s items', $total_items, 'admin-help-docs' ), number_format_i18n( $total_items ) ) );
+                                } ?>
                             </span>
                         </div>
                         <br class="clear">
@@ -763,6 +769,7 @@ class ImportEditor {
 
         $import_data = self::refresh_import_data( $url, $api_key );
         if ( ! empty( $import_data[ 'error' ] ) ) {
+            /* translators: %s: error message */
             wp_send_json_error( sprintf( __( 'Remote error: %s', 'admin-help-docs' ), $import_data[ 'error' ] ) );
         }
 

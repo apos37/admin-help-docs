@@ -905,7 +905,7 @@ class Helpers {
             'posts_per_page' => -1,
             'post_status'    => 'publish',
             'post_type'      => HelpDocs::$post_type,
-            'meta_query'     => [
+            'meta_query'     => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
                 'relation' => 'OR',
                 [
                     'key'     => 'helpdocs_site_location',
@@ -1151,7 +1151,7 @@ class Helpers {
             'post_status'    => 'publish',
             'post_type'      => Imports::$post_type,
             'no_found_rows'  => true,
-            'meta_query'     => [
+            'meta_query'     => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
                 [
                     'key'     => 'helpdocs_url',
                     'value'   => '',

@@ -141,6 +141,15 @@ class FAQ {
             </ul>
 
             <br><br>
+            <h3>Can AI tools write documentation for me?</h3>
+            <ul>
+                <li>Yes, on WordPress 6.9 or later. Turn on <strong>Enable AI Abilities</strong> in <a href="<?php echo esc_url( Bootstrap::tab_url( 'settings' ) ); ?>">Settings</a>.</li>
+                <li>Install the <a href="https://wordpress.org/plugins/mcp-adapter/" target="_blank">MCP Adapter</a> plugin and connect your AI client using a WordPress user with an Application Password. That user's view and edit permissions apply.</li>
+                <li>New docs are saved as drafts unless you ask the tool to publish, but updates to published docs go live right away. Scripts and iframes are removed from content these tools save.</li>
+                <li>Developers can override the setting with the <code>helpdocs_register_abilities</code> filter.</li>
+            </ul>
+
+            <br><br>
             <h3>How do I add custom CSS to documents?</h3>
             <ul>
                 <li>As of version 2.0, the old <code>[helpdocs_css]</code> shortcode is deprecated.</li>

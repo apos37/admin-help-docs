@@ -64,18 +64,24 @@ class Abilities {
             return;
         }
 
-        /**
-         * Filter whether to register the plugin's abilities with the Abilities API
-         *
-         * @param bool $enabled
-         */
-        if ( ! apply_filters( 'helpdocs_register_abilities', true ) ) {
-            return;
-        }
-
         add_action( 'wp_abilities_api_categories_init', [ $this, 'register_category' ] );
         add_action( 'wp_abilities_api_init', [ $this, 'register_abilities' ] );
     } // End __construct()
+
+
+    /**
+     * Whether the abilities are turned on. Checked when registering, so themes can use the filter.
+     *
+     * @return bool
+     */
+    public static function is_enabled() : bool {
+        /**
+         * Filter whether to register the plugin's abilities with the Abilities API
+         *
+         * @param bool $enabled Defaults to the "Enable AI Abilities" setting
+         */
+        return (bool) apply_filters( 'helpdocs_register_abilities', (bool) get_option( 'helpdocs_abilities', false ) );
+    } // End is_enabled()
 
 
     /**
@@ -84,6 +90,10 @@ class Abilities {
      * @return void
      */
     public function register_category() {
+        if ( ! function_exists( 'wp_register_ability_category' ) || ! self::is_enabled() ) {
+            return;
+        }
+
         wp_register_ability_category( self::CATEGORY, [
             'label'       => __( 'Admin Help Docs', 'admin-help-docs' ),
             'description' => __( 'Read and write help documentation shown in the admin area.', 'admin-help-docs' ),
@@ -97,6 +107,10 @@ class Abilities {
      * @return void
      */
     public function register_abilities() {
+        if ( ! function_exists( 'wp_register_ability' ) || ! self::is_enabled() ) {
+            return;
+        }
+
         $read_annotations = [
             'readonly'    => true,
             'destructive' => false,
@@ -286,8 +300,9 @@ class Abilities {
         return [
             'type'                 => 'object',
             'properties'           => [
+                'site_location_label' => [ 'type' => 'string', 'description' => 'Returned when reading a doc. Ignored when saving.' ],
                 'site_location' => [ 'type' => 'string', 'description' => 'A site location key from admin-help-docs/list-locations, such as "main", "post.php" or "custom".' ],
-                'page_location' => [ 'type' => 'string', 'enum' => array_keys( HelpDocs::page_locations() ), 'description' => 'Where on the page the doc is shown.' ],
+                'page_location' => [ 'type' => 'string', 'enum' => array_merge( [ '' ], array_keys( HelpDocs::page_locations() ) ), 'description' => 'Where on the page the doc is shown.' ],
                 'custom'        => [ 'type' => 'string', 'description' => 'For the "custom" site location: the full URL of the admin page.' ],
                 'addt_params'   => [ 'type' => 'boolean', 'description' => 'For the "custom" site location: also match the URL when it has additional query parameters.' ],
                 'post_types'    => [ 'type' => 'array', 'items' => [ 'type' => 'string' ], 'description' => 'For post.php and edit.php: limit the doc to these post types.' ],
@@ -360,7 +375,7 @@ class Abilities {
      * @return bool
      */
     public function can_read() : bool {
-        return $this->can_edit() || Helpers::user_can_view();
+        return is_user_logged_in();
     } // End can_read()
 
 
@@ -387,7 +402,7 @@ class Abilities {
             return current_user_can( 'read_post', $doc->ID );
         }
 
-        return 'publish' === $doc->post_status && Helpers::user_can_view( $doc->ID );
+        return 'publish' === $doc->post_status && empty( $doc->post_password ) && Helpers::user_can_view( $doc->ID );
     } // End user_can_read_doc()
 
 
@@ -589,6 +604,17 @@ class Abilities {
             }
         }
 
+        // Agents can be steered by prompt injection, so filter their input even for users with unfiltered_html
+        if ( isset( $prepared[ 'post' ][ 'post_title' ] ) ) {
+            $prepared[ 'post' ][ 'post_title' ] = sanitize_text_field( $prepared[ 'post' ][ 'post_title' ] );
+        }
+        if ( isset( $prepared[ 'post' ][ 'post_content' ] ) ) {
+            $prepared[ 'post' ][ 'post_content' ] = wp_kses_post( $prepared[ 'post' ][ 'post_content' ] );
+        }
+        if ( isset( $prepared[ 'post' ][ 'post_excerpt' ] ) ) {
+            $prepared[ 'post' ][ 'post_excerpt' ] = sanitize_textarea_field( $prepared[ 'post' ][ 'post_excerpt' ] );
+        }
+
         $status = $input[ 'status' ] ?? null;
         if ( null !== $status ) {
             if ( ! in_array( $status, self::STATUSES, true ) ) {
@@ -634,6 +660,11 @@ class Abilities {
                 return new \WP_Error( 'helpdocs_cannot_assign_folders', __( 'You are not allowed to add docs to folders.', 'admin-help-docs' ), [ 'status' => 403 ] );
             }
             $prepared[ 'folders' ] = array_values( array_filter( array_map( 'sanitize_text_field', (array) $input[ 'folders' ] ) ) );
+
+            $new_folders = array_filter( $prepared[ 'folders' ], fn( $folder ) => ! term_exists( $folder, Folders::$taxonomy ) );
+            if ( $new_folders && ! current_user_can( $taxonomy->cap->manage_terms ) ) {
+                return new \WP_Error( 'helpdocs_cannot_create_folders', __( 'You are not allowed to create folders.', 'admin-help-docs' ), [ 'status' => 403 ] );
+            }
         }
 
         return $prepared;
@@ -681,6 +712,15 @@ class Abilities {
                 );
             }
 
+            if ( 'custom' === $key && empty( $location[ 'custom' ] ) ) {
+                return new \WP_Error( 'helpdocs_missing_url', __( 'The "custom" site location needs the full admin page URL in "custom".', 'admin-help-docs' ), [ 'status' => 400 ] );
+            }
+
+            if ( 'element' === ( $location[ 'page_location' ] ?? '' ) && empty( $location[ 'css_selector' ] ) ) {
+                return new \WP_Error( 'helpdocs_missing_selector', __( 'The "element" page location needs a css_selector.', 'admin-help-docs' ), [ 'status' => 400 ] );
+            }
+
+            unset( $location[ 'site_location_label' ] );
             $location[ 'site_location' ] = base64_encode( $key );
             $raw[] = $location;
         }

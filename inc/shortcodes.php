@@ -431,7 +431,7 @@ class Shortcodes {
         }
         if ( $meta_query ) {
             $meta_query[ 'relation' ] = 'AND';
-            $query_args[ 'meta_query' ] = $meta_query;
+            $query_args[ 'meta_query' ] = $meta_query; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
         }
         $query = new \WP_Query( $query_args );
         if ( ! $query->have_posts() ) {
@@ -553,7 +553,7 @@ class Shortcodes {
         }
         if ( $meta_query ) {
             $meta_query[ 'relation' ]   = 'AND';
-            $query_args[ 'meta_query' ] = $meta_query;
+            $query_args[ 'meta_query' ] = $meta_query; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
         }
         $users = get_users( $query_args );
         if ( empty( $users ) ) {

@@ -317,6 +317,15 @@ class Settings {
                 'default'     => false,
             ],
             [
+                'name'        => 'abilities',
+                'label'       => __( 'Enable AI Abilities (WordPress 6.9+)', 'admin-help-docs' ),
+                'desc'        => __( 'Lets logged in users read and write help docs through the WordPress Abilities API, including AI tools connected with the MCP Adapter plugin. Your view and edit permissions still apply.', 'admin-help-docs' ),
+                'type'        => 'checkbox',
+                'sanitize'    => 'sanitize_checkbox',
+                'box'         => 'access_control',
+                'default'     => false,
+            ],
+            [
                 'name'        => 'user_view_type',
                 'label'       => __( 'Requirement Type to View Docs', 'admin-help-docs' ),
                 'type'        => 'select',
@@ -1009,6 +1018,7 @@ class Settings {
             }
 
             if ( $total_size > $max_total_size ) {
+                /* translators: %d: maximum size in megabytes */
                 wp_send_json_error( sprintf( __( 'The total size of attachments exceeds %dMB.', 'admin-help-docs' ), $max_total_mb ) );
             }
 

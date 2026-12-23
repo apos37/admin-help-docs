@@ -3,6 +3,8 @@ namespace PluginRx\AdminHelpDocs;
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template included from inside a function
+
 // Logo
 $logo_url = sanitize_url( get_option( 'helpdocs_logo', '' ) );
 if ( strpos( $logo_url, '/wp-content/plugins/admin-help-docs/includes/admin/img/logo.png' ) !== false ) { // TODO: Remove this in a future version

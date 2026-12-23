@@ -67,6 +67,8 @@ class HelpDocs {
 
         global $menu, $submenu;
         $fetching_all_locations = false;
+        $menu_cache_key = 'helpdocs_menu_' . get_current_user_id();
+        $default_keys = array_keys( $locations );
     
         if ( ! empty( $menu ) && is_array( $menu ) ) {
             $fetching_all_locations = true;
@@ -154,6 +156,13 @@ class HelpDocs {
                     }
                 }
             }
+        }
+
+        // The admin menu is not built during REST requests, so keep a copy that survives cache flushes
+        if ( $fetching_all_locations ) {
+            set_transient( $menu_cache_key, array_diff_key( $locations, array_flip( $default_keys ) ), MONTH_IN_SECONDS );
+        } else {
+            $locations += (array) ( get_transient( $menu_cache_key ) ?: [] );
         }
 
         // Add a custom link option to the bottom
@@ -312,6 +321,7 @@ class HelpDocs {
             'query_var'             => self::$post_type,
             'capability_type'       => 'post',
             'show_in_rest'          => true,
+            'rest_controller_class' => REST_Docs_Controller::class,
         ];
     
         // Register the CPT
@@ -665,6 +675,7 @@ class HelpDocs {
                             $default_api_choice = 'no';
                         }
                         $api_choices        = [
+                            /* translators: %s: Yes or No */
                             'default' => sprintf( __( 'Default ( %s )', 'admin-help-docs' ), ucwords( $default_api_choice ) ),
                             'no'      => __( 'No', 'admin-help-docs' ),
                             'yes'     => __( 'Yes', 'admin-help-docs' )

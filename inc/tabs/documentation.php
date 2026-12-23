@@ -174,7 +174,7 @@ class Documentation {
                 'post_type'      => HelpDocs::$post_type,
                 'posts_per_page' => -1,
                 'post_status'    => 'publish',
-                'tax_query'      => [
+                'tax_query'      => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
                     [
                         'taxonomy' => $folder_taxonomy,
                         'field'    => 'term_id',
@@ -534,6 +534,7 @@ class Documentation {
                 $allowed_tags = wp_kses_allowed_html( 'post' );
                 $allowed_tags = Helpers::allow_addt_tags( $allowed_tags );
                 ?>
+                <?php // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound ?>
                 <div id="helpdoc-content"><?php echo wp_kses( apply_filters( 'the_content', $post_content ), $allowed_tags ); ?></div>
             </div>
             <?php
@@ -543,7 +544,10 @@ class Documentation {
 
             Helpers::remove_qs_without_refresh( 'id' );
             ?>
-            <div id="no-docs-found" class="helpdocs-box"><?php echo sprintf( esc_html__( 'No docs found with the keyword "%s"... Please try again.', 'admin-help-docs' ), esc_html( $s ) ); ?></div>
+            <div id="no-docs-found" class="helpdocs-box"><?php
+                /* translators: %s: search keyword */
+                echo sprintf( esc_html__( 'No docs found with the keyword "%s"... Please try again.', 'admin-help-docs' ), esc_html( $s ) );
+            ?></div>
             <?php
         
         // Otherwise redirect to page without doc id
@@ -574,7 +578,7 @@ class Documentation {
         if ( $is_helpdocs_screen && $current_tab === 'documentation' && get_option( 'helpdocs_enqueue_frontend_styles' ) ) {
             global $wp_styles;
 
-            do_action( 'wp_enqueue_scripts' );
+            do_action( 'wp_enqueue_scripts' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
 
             $skip = [ 'wp-block-library', 'wp-admin', 'colors', 'dashicons' ];
 

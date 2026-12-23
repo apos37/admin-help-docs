@@ -568,6 +568,7 @@ class Menu {
                     'nonce'              => wp_create_nonce( "helpdocs_{$current_tab}_nonce" ),
                     'clear_logs_confirm' => __( 'Are you sure you want to delete all support logs?', 'admin-help-docs' ),
                     'max_attachment_mb'  => Support::$max_attachment_mb,
+                    /* translators: %d: maximum size in megabytes */
                     'files_too_large'    => sprintf( __( 'Total uploads exceed the maximum size of %dMB.', 'admin-help-docs' ), Support::$max_attachment_mb ),
                     'log_date_format'    => Support::$log_date_format,
                     'required_fields'    => __( 'Please fill in all required fields.', 'admin-help-docs' ),

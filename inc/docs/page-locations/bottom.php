@@ -44,6 +44,7 @@ class Bottom {
 
         echo '<div class="helpdocs-bottom-wrapper" style="display:none;">';
         foreach ( $this->docs as $doc ) {
+            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
             $content = apply_filters( 'the_content', $doc->post_content );
             $html    = Helpers::output_doc( $doc->ID, $doc->post_title, $content, 'bottom' );
 

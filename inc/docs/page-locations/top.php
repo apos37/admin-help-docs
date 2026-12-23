@@ -57,6 +57,7 @@ class Top {
 
         echo '<div class="helpdocs-top-wrapper helpdocs-' . esc_attr( str_replace( '_', '-', $this->placement ) ) . '">';
         foreach ( $this->docs as $doc ) {
+            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
             $content = apply_filters( 'the_content', $doc->post_content );
             $html    = Helpers::output_doc( $doc->ID, $doc->post_title, $content, 'top' );
 
