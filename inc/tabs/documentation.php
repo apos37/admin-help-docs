@@ -249,6 +249,9 @@ class Documentation {
             }
         }
 
+        // The doc shown may be the first in the list rather than the default doc, so check it again
+        $is_import = str_starts_with( (string) $current_doc_id, 'import_' );
+
         $current_doc = (Object)[];
         $feed = false;
         ?>
@@ -421,20 +424,20 @@ class Documentation {
                         $created_by .= ' from ' . esc_html( $current_doc->feed_id ? get_the_title( $current_doc->feed_id ) : __( 'an unknown source', 'admin-help-docs' ) );
                     } elseif ( is_numeric( $current_doc->post_author ) ) {
                         $created_by = get_userdata( $current_doc->post_author );
-                        $created_by = $created_by->display_name;
+                        $created_by = $created_by ? $created_by->display_name : __( 'an unknown author', 'admin-help-docs' );
                     } else {
                         $created_by = $current_doc->post_author;
                     }
-                    $incl_created_by = __( 'Created: ', 'admin-help-docs' ) . date_i18n(
+                    $incl_created_by = __( 'Created: ', 'admin-help-docs' ) . ( ! empty( $current_doc->post_date ) ? date_i18n(
                         'F j, Y g:i A T',
                         strtotime( $current_doc->post_date )
-                    ) . ' by ' . $created_by;
+                    ) . ' ' : '' ) . 'by ' . $created_by;
 
-                    if ( $current_doc->_edit_last ) {
+                    if ( ! empty( $current_doc->_edit_last ) && ! empty( $current_doc->post_modified ) ) {
 
                         if ( is_numeric( $current_doc->_edit_last ) ) {
                             $modified_by = get_userdata( $current_doc->_edit_last );
-                            $modified_by = $modified_by->display_name;
+                            $modified_by = $modified_by ? $modified_by->display_name : __( 'an unknown user', 'admin-help-docs' );
                         } else {
                             $modified_by = $current_doc->_edit_last;
                         }

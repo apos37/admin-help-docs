@@ -39,7 +39,8 @@ class AdminBar {
         $do_backend = filter_var( get_option( 'helpdocs_admin_bar' ), FILTER_VALIDATE_BOOLEAN ) && is_admin();
         $do_frontend = filter_var( get_option( 'helpdocs_admin_bar_frontend' ), FILTER_VALIDATE_BOOLEAN ) && ! is_admin();
         
-        if ( ( $do_backend || $do_frontend ) && Helpers::user_can_view() ) {
+        // The permission check runs in the callback, so it only happens when an admin bar is actually rendered
+        if ( $do_backend || $do_frontend ) {
             add_action( 'admin_bar_menu', [ $this, 'admin_bar' ], 100 );
         }
     } // End __construct()
@@ -52,6 +53,10 @@ class AdminBar {
      * @return void
      */
     public function admin_bar( $wp_admin_bar ) {
+        if ( ! Helpers::user_can_view() ) {
+            return;
+        }
+
         $title = Helpers::get_menu_title();
         
         $dashicon = Helpers::get_icon();
