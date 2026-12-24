@@ -1240,8 +1240,9 @@ class Settings {
             }
         }
 
-        // Flush the cache so changes show immediately
-        Helpers::flush_permissions_cache();
+        // Flush the cache so changes show immediately. The view settings change which docs
+        // each role gets, so the doc lists are cleared too, not just the permission cache.
+        Helpers::flush_location_cache();
 
         if ( empty( $errors ) ) {
             wp_send_json_success();
@@ -1261,6 +1262,7 @@ class Settings {
         }
 
         Helpers::flush_location_cache();
+        ImportEditor::clear_remote_cache();
 
         wp_send_json_success( __( 'Cache cleared successfully.', 'admin-help-docs' ) );
     } // End ajax_flush_cache()

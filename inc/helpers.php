@@ -7,6 +7,13 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 class Helpers {
 
     /**
+     * Set when an import's remote site could not be reached while building a doc list
+     *
+     * @var bool
+     */
+    private static $import_fetch_failed = false;
+
+    /**
      * Safe print_r with <pre> tags.
      * Displays output only for developer or specified user IDs.
      *
@@ -928,6 +935,8 @@ class Helpers {
         }
 
         $query_results = get_posts( $query_args );
+
+        self::$import_fetch_failed = false;
         $imports       = self::get_imports( $loc_args );
         $all_potential = array_merge( $query_results, $imports );
 
@@ -1125,7 +1134,12 @@ class Helpers {
         }
 
         if ( ! $test_mode && ! empty( $cache_key ) ) {
-            set_transient( $cache_key, $filtered_docs, 12 * HOUR_IN_SECONDS );
+            // If an import's remote site was unreachable, this list is missing its docs: keep it only
+            // as long as the failed fetch is cached, so the docs come back once the remote site does
+            $ttl = self::$import_fetch_failed
+                ? apply_filters( 'helpdocs_import_failure_cache_duration', 15 * MINUTE_IN_SECONDS, '' )
+                : 12 * HOUR_IN_SECONDS;
+            set_transient( $cache_key, $filtered_docs, $ttl );
         }
 
         return $filtered_docs;
@@ -1171,6 +1185,9 @@ class Helpers {
             $api_key = get_post_meta( $import->ID, 'helpdocs_api_key', true );
 
             $remote_data = ImportEditor::get_all_import_data( $url, $api_key );
+            if ( ! empty( $remote_data[ 'error' ] ) ) {
+                self::$import_fetch_failed = true;
+            }
             if ( empty( $remote_data[ 'docs' ] ) ) {
                 continue;
             }
@@ -1477,6 +1494,69 @@ class Helpers {
 
         self::flush_permissions_cache();
     } // End flush_location_cache()
+
+
+    /**
+     * Flush the location cache once, at the end of this request. For hooks that can fire many
+     * times in one request, such as meta updates during a save.
+     *
+     * @return void
+     */
+    public static function schedule_cache_flush() : void {
+        static $scheduled = false;
+        if ( $scheduled ) {
+            return;
+        }
+        $scheduled = true;
+        add_action( 'shutdown', [ self::class, 'flush_location_cache' ] );
+    } // End schedule_cache_flush()
+
+
+    /**
+     * Flush when a help doc or import is saved. Skips the auto-draft created by just opening "Add New".
+     *
+     * @param int $post_id
+     * @param \WP_Post|null $post
+     * @return void
+     */
+    public static function flush_on_save( $post_id, $post = null ) : void {
+        if ( $post && 'auto-draft' === $post->post_status ) {
+            return;
+        }
+        self::schedule_cache_flush();
+    } // End flush_on_save()
+
+
+    /**
+     * Flush when a help doc or import is permanently deleted
+     *
+     * @param int $post_id
+     * @param \WP_Post|null $post
+     * @return void
+     */
+    public static function flush_on_delete( $post_id, $post = null ) : void {
+        if ( $post && in_array( $post->post_type, [ HelpDocs::$post_type, Imports::$post_type ], true ) ) {
+            self::schedule_cache_flush();
+        }
+    } // End flush_on_delete()
+
+
+    /**
+     * Flush when one of our meta keys changes on a help doc or import, whatever code changed it
+     *
+     * @param int|array $meta_ids
+     * @param int $object_id
+     * @param string $meta_key
+     * @return void
+     */
+    public static function flush_on_meta_change( $meta_ids, $object_id, $meta_key ) : void {
+        if ( ! str_starts_with( (string) $meta_key, 'helpdocs_' ) ) {
+            return;
+        }
+        if ( in_array( get_post_type( $object_id ), [ HelpDocs::$post_type, Imports::$post_type ], true ) ) {
+            self::schedule_cache_flush();
+        }
+    } // End flush_on_meta_change()
 
 
     /**

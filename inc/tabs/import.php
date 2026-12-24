@@ -520,6 +520,9 @@ class ImportEditor {
                 'docs'    => $docs,
             ];
 
+            // Fresh remote docs: rebuild the doc lists that were cached from the old copy
+            Helpers::schedule_cache_flush();
+
             return self::cache_result( $cache_key, $data, false, $website_url );
         }
 
@@ -562,6 +565,30 @@ class ImportEditor {
 
         return self::get_all_import_data( $website_url, $api_key );
     } // End refresh_import_data()
+
+
+    /**
+     * Forget the cached remote data for every import, so the next read fetches fresh docs
+     *
+     * @return void
+     */
+    public static function clear_remote_cache() : void {
+        $import_ids = get_posts( [
+            'post_type'      => Imports::$post_type,
+            'post_status'    => 'any',
+            'posts_per_page' => -1,
+            'fields'         => 'ids',
+            'no_found_rows'  => true,
+        ] );
+
+        foreach ( $import_ids as $import_id ) {
+            $url     = esc_url_raw( trim( (string) get_post_meta( $import_id, 'helpdocs_url', true ) ) );
+            $api_key = (string) get_post_meta( $import_id, 'helpdocs_api_key', true );
+            delete_transient( 'helpdocs_remote_' . md5( $url . $api_key ) );
+        }
+
+        self::$request_cache = [];
+    } // End clear_remote_cache()
 
 
     /**
