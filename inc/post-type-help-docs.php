@@ -248,6 +248,21 @@ class HelpDocs {
         // Rename excerpt meta box
         add_filter( 'gettext', [ $this, 'excerpt_meta_box' ], 10, 2 );
 
+        // Clear cached doc lists whenever a doc or import changes, however it was changed:
+        // trash, restore, quick/bulk edit, REST, scheduled publish, import on/off, WP-CLI meta edits
+        add_action( 'save_post_' . self::$post_type, [ Helpers::class, 'flush_on_save' ], 10, 2 );
+        add_action( 'save_post_' . Imports::$post_type, [ Helpers::class, 'flush_on_save' ], 10, 2 );
+        add_action( 'deleted_post', [ Helpers::class, 'flush_on_delete' ], 10, 2 );
+        foreach ( [ 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ] as $meta_hook ) {
+            add_action( $meta_hook, [ Helpers::class, 'flush_on_meta_change' ], 10, 3 );
+        }
+        // ...and when the settings that decide who sees docs change, from Settings, WP-CLI or code
+        foreach ( [ 'helpdocs_user_view_type', 'helpdocs_user_view_cap', 'helpdocs_view_roles', 'helpdocs_edit_roles' ] as $option ) {
+            add_action( "add_option_{$option}", [ Helpers::class, 'schedule_cache_flush' ] );
+            add_action( "update_option_{$option}", [ Helpers::class, 'schedule_cache_flush' ] );
+            add_action( "delete_option_{$option}", [ Helpers::class, 'schedule_cache_flush' ] );
+        }
+
         // Clear a user's cached access when their role changes
         foreach ( [ 'set_user_role', 'add_user_role', 'remove_user_role' ] as $role_hook ) {
             add_action( $role_hook, [ Helpers::class, 'flush_user_cache' ] );
