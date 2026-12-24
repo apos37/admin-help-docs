@@ -122,6 +122,25 @@ class ImportEditor {
 
 
     /**
+     * Get the result of the last fetch for an import from cache, without making a request
+     *
+     * @param string $website_url The remote site URL
+     * @param string $api_key Optional API key for the remote site
+     * @return array|null Null if nothing is cached
+     */
+    public static function get_cached_import_data( $website_url, $api_key = '' ) {
+        $cache_key = 'helpdocs_remote_' . md5( esc_url_raw( trim( (string) $website_url ) ) . $api_key );
+
+        if ( isset( self::$request_cache[ $cache_key ] ) ) {
+            return self::$request_cache[ $cache_key ];
+        }
+
+        $cached = get_transient( $cache_key );
+        return ( false === $cached ) ? null : $cached;
+    } // End get_cached_import_data()
+
+
+    /**
      * Show an admin notice when a published import cannot reach its remote site
      *
      * @return void
@@ -156,7 +175,8 @@ class ImportEditor {
         foreach ( $import_posts as $import ) {
             $url     = get_post_meta( $import->ID, 'helpdocs_url', true );
             $api_key = get_post_meta( $import->ID, 'helpdocs_api_key', true );
-            $data    = self::get_all_import_data( $url, $api_key );
+            // Only report what the last fetch found; never make a request just to render a notice
+            $data    = self::get_cached_import_data( $url, $api_key );
 
             if ( ! empty( $data[ 'error' ] ) ) {
                 $failed[] = [
