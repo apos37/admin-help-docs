@@ -246,7 +246,9 @@ class HelpDocs {
         add_action( 'add_meta_boxes', [ $this, 'meta_boxes' ], 999 );
 
         // Rename excerpt meta box
-        add_filter( 'gettext', [ $this, 'excerpt_meta_box' ], 10, 2 );
+        // (only on the post editor, rather than filtering every string on every request)
+        add_action( 'load-post.php', [ $this, 'add_excerpt_meta_box_filter' ] );
+        add_action( 'load-post-new.php', [ $this, 'add_excerpt_meta_box_filter' ] );
 
         // Clear a user's cached access when their role changes
         foreach ( [ 'set_user_role', 'add_user_role', 'remove_user_role' ] as $role_hook ) {
@@ -440,6 +442,16 @@ class HelpDocs {
             );
         }
     } // End meta_boxes()
+
+
+    /**
+     * Hook the excerpt meta box rename on post editor screens
+     *
+     * @return void
+     */
+    public function add_excerpt_meta_box_filter() {
+        add_filter( 'gettext', [ $this, 'excerpt_meta_box' ], 10, 2 );
+    } // End add_excerpt_meta_box_filter()
 
 
     /**

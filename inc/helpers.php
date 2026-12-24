@@ -182,6 +182,10 @@ class Helpers {
      * @return array Array of role options with 'label' and 'value' keys
      */
     public static function get_role_options() : array {
+        // get_editable_roles() lives in an admin-only include; load it for REST, cron and front-end callers
+        if ( ! function_exists( 'get_editable_roles' ) ) {
+            require_once ABSPATH . 'wp-admin/includes/user.php';
+        }
         $roles = get_editable_roles();
         $role_options = [];
         foreach ( $roles as $key => $role ) {
@@ -1220,6 +1224,9 @@ class Helpers {
                     'auto_feed'           => $import->post_title,
                     'feed_id'             => $import->ID,
                     'created_by'          => sanitize_text_field( $doc->created_by ?? 'an unknown author' ),
+                    'post_date'           => sanitize_text_field( $doc->publish_date ?? '' ),
+                    'post_modified'       => sanitize_text_field( $doc->modified_date ?? '' ),
+                    '_edit_last'          => sanitize_text_field( $doc->modified_by ?? '' ),
                     'helpdocs_view_roles' => $view_roles,
                     'helpdocs_locations'  => [],
                     'local_folder_id'     => $local_folder,

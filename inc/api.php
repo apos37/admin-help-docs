@@ -161,17 +161,18 @@ class API {
             return rest_ensure_response( $this->prepare_item( $doc, $version ) );
         }
 
+        // Load full posts (not just IDs) so posts and their meta are fetched in bulk, not one query per doc
         $docs = get_posts( [
             'post_type'      => HelpDocs::$post_type,
             'post_status'    => 'publish',
             'posts_per_page' => -1,
-            'fields'         => 'ids',
+            'no_found_rows'  => true,
         ] );
 
         $items = [];
-        foreach ( $docs as $id ) {
-            if ( $this->is_api_enabled( $id, $is_default_on ) ) {
-                $items[] = $this->prepare_item( get_post( $id ), $version );
+        foreach ( $docs as $doc ) {
+            if ( $this->is_api_enabled( $doc->ID, $is_default_on ) ) {
+                $items[] = $this->prepare_item( $doc, $version );
             }
         }
 
